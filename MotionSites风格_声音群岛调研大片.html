@@ -1,0 +1,1149 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SOUNDLAND 2026 · MotionSites 风格声音群岛调研交互大片</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #070d16;
+      color: #f8fafc;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Helvetica Neue", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    /* ===== 顶部极简胶囊导航（1:1 复刻 Cabin Tour / Deepfrost 顶栏） ===== */
+    .top-bar {
+      position: fixed;
+      top: 18px;
+      left: 24px;
+      right: 24px;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+    .top-bar > * { pointer-events: auto; }
+    .nav-left { display: flex; align-items: center; gap: 8px; }
+    .pill-nav {
+      padding: 7px 16px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: rgba(15, 23, 42, 0.34);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: rgba(255, 255, 255, 0.88);
+      cursor: pointer;
+      transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .pill-nav:hover { background: rgba(255, 255, 255, 0.2); color: #ffffff; }
+    .pill-nav.active {
+      background: #ffffff;
+      color: #0f172a;
+      border-color: #ffffff;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
+    }
+
+    .brand-center {
+      text-align: center;
+      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.55);
+      pointer-events: none;
+    }
+    .brand-center .b-main {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      justify-content: center;
+    }
+    .brand-center .b-sub {
+      font-size: 10px;
+      letter-spacing: 0.22em;
+      opacity: 0.78;
+      margin-top: 2px;
+      text-transform: uppercase;
+    }
+
+    .nav-right { display: flex; align-items: center; gap: 12px; }
+    .link-plain {
+      background: none;
+      border: none;
+      color: rgba(255, 255, 255, 0.88);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      cursor: pointer;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+      transition: opacity 0.2s;
+    }
+    .link-plain:hover { opacity: 0.7; }
+
+    /* ===== 主舞台容器 ===== */
+    .mode-view {
+      position: fixed;
+      inset: 0;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .mode-view.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* =====================================================================
+       模式 1：VILLA TOUR（1:1 复刻 Drop your pin 真实峡湾岛屿建筑悬停高亮）
+    ===================================================================== */
+    .villa-stage {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: #0b1624;
+    }
+    .villa-camera {
+      position: absolute;
+      inset: -2.5%;
+      width: 105%;
+      height: 105%;
+      will-change: transform;
+    }
+    .villa-photo {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center center;
+      filter: contrast(1.06) saturate(1.05) brightness(0.95);
+    }
+    /* 轻微冷雾渐变暗角，确保左下白字与右下磨砂卡极致高级可读 */
+    .villa-vignette {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        linear-gradient(180deg, rgba(8, 16, 28, 0.42) 0%, transparent 22%, transparent 64%, rgba(6, 12, 22, 0.72) 100%),
+        radial-gradient(circle at 50% 45%, transparent 48%, rgba(6, 12, 22, 0.45) 100%);
+    }
+
+    /* 精准叠在照片上的 SVG 建筑群落暖橙高光遮罩与连线 */
+    .hotspot-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 10;
+    }
+    .zone-poly {
+      fill: rgba(249, 115, 22, 0.08);
+      stroke: rgba(255, 255, 255, 0.35);
+      stroke-width: 1.5;
+      stroke-dasharray: 5 4;
+      cursor: pointer;
+      transition: all 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .zone-poly:hover, .zone-poly.active {
+      fill: rgba(249, 115, 22, 0.44);
+      stroke: #fb923c;
+      stroke-width: 2.6;
+      stroke-dasharray: none;
+      filter: drop-shadow(0 0 18px rgba(249, 115, 22, 0.85));
+    }
+    .zone-poly.ai-zone {
+      fill: rgba(56, 189, 248, 0.14);
+      stroke: rgba(125, 211, 252, 0.65);
+    }
+    .zone-poly.ai-zone:hover, .zone-poly.ai-zone.active {
+      fill: rgba(56, 189, 248, 0.42);
+      stroke: #7dd3fc;
+      stroke-width: 2.8;
+      stroke-dasharray: none;
+      filter: drop-shadow(0 0 22px rgba(56, 189, 248, 0.92));
+    }
+    .pin-dot {
+      cursor: pointer;
+      transition: transform 0.25s ease;
+    }
+    .pin-ring {
+      animation: pinPulse 2.4s ease-out infinite;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+    @keyframes pinPulse {
+      0% { transform: scale(0.8); opacity: 0.9; }
+      100% { transform: scale(2.2); opacity: 0; }
+    }
+
+    /* 左下角超大干净白字标题（1:1 复刻 FJORDLUND / Drop your pin） */
+    .villa-hero-copy {
+      position: fixed;
+      left: 34px;
+      bottom: 32px;
+      z-index: 25;
+      pointer-events: none;
+    }
+    .villa-hero-kicker {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.26em;
+      color: rgba(255, 255, 255, 0.82);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6);
+    }
+    .villa-hero-title {
+      font-size: clamp(36px, 4.8vw, 62px);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.02;
+      color: #ffffff;
+      text-shadow: 0 8px 34px rgba(0, 0, 0, 0.55);
+    }
+    .villa-hero-sub {
+      margin-top: 8px;
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.84);
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.7);
+    }
+
+    /* 右下角 1:1 复刻原图浅雾感磨砂玻璃信息卡 */
+    .villa-glass-card {
+      position: fixed;
+      right: 34px;
+      bottom: 32px;
+      z-index: 30;
+      width: 318px;
+      padding: 22px 22px 20px;
+      border-radius: 18px;
+      background: linear-gradient(155deg, rgba(164, 186, 206, 0.36) 0%, rgba(44, 62, 82, 0.52) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.34);
+      backdrop-filter: blur(22px) saturate(1.25);
+      -webkit-backdrop-filter: blur(22px) saturate(1.25);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.38);
+      color: #ffffff;
+      transition: transform 0.3s ease;
+    }
+    .vc-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      color: rgba(255, 255, 255, 0.78);
+      text-transform: uppercase;
+    }
+    .vc-prompt {
+      margin-top: 10px;
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.88);
+    }
+    .vc-big-num {
+      font-size: 64px;
+      font-weight: 200;
+      line-height: 1.02;
+      letter-spacing: -0.03em;
+      margin: 6px 0 4px;
+      color: #ffffff;
+    }
+    .vc-role {
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.82);
+      margin-bottom: 10px;
+    }
+    .vc-name-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.22);
+    }
+    .vc-name { font-size: 16px; font-weight: 600; }
+    .vc-dots { display: inline-flex; gap: 4px; }
+    .vc-dots span {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: rgba(255, 255, 255, 0.28);
+    }
+    .vc-dots span.on { background: #ffffff; }
+    .vc-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      padding: 12px 0 14px;
+    }
+    .vc-m-k {
+      font-size: 9px;
+      letter-spacing: 0.1em;
+      color: rgba(255, 255, 255, 0.68);
+      text-transform: uppercase;
+      margin-bottom: 3px;
+    }
+    .vc-m-v { font-size: 13px; font-weight: 600; }
+    .vc-btn {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: all 0.22s ease;
+    }
+    .vc-btn:hover {
+      background: #ffffff;
+      color: #0f172a;
+    }
+    .vc-switcher {
+      display: flex;
+      gap: 5px;
+      margin-top: 10px;
+    }
+    .vc-mini {
+      flex: 1;
+      padding: 4px 0;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(0, 0, 0, 0.18);
+      color: rgba(255, 255, 255, 0.78);
+      font-size: 11px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .vc-mini.active {
+      background: rgba(249, 115, 22, 0.88);
+      border-color: #fb923c;
+      color: #ffffff;
+      font-weight: 700;
+    }
+    .vc-mini.ai-mini.active {
+      background: rgba(14, 165, 233, 0.9);
+      border-color: #7dd3fc;
+    }
+
+    /* =====================================================================
+       模式 2：CABIN / AERIAL TOUR（滚轮驱动电影推镜 + 支持拖入任意本地 MP4 搓帧！）
+    ===================================================================== */
+    .tour-stage {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: #060b14;
+    }
+    .tour-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      will-change: transform, opacity, filter;
+    }
+    #tour-video-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 6;
+      display: none;
+    }
+    #tour-atmosphere {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 8;
+      pointer-events: none;
+    }
+    .tour-caption-wrap {
+      position: fixed;
+      left: 44px;
+      bottom: 48px;
+      z-index: 20;
+      max-width: 560px;
+      pointer-events: none;
+    }
+    .tour-step-tag {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      margin-bottom: 12px;
+    }
+    .tour-h2 {
+      font-size: clamp(28px, 3.8vw, 48px);
+      font-weight: 700;
+      line-height: 1.12;
+      letter-spacing: -0.02em;
+      text-shadow: 0 8px 34px rgba(0, 0, 0, 0.65);
+      margin-bottom: 10px;
+    }
+    .tour-p {
+      font-size: 14px;
+      line-height: 1.6;
+      color: rgba(255, 255, 255, 0.88);
+      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.75);
+    }
+
+    /* 右下角滚轮进度条 + 拖入本地 MP4 搓帧升级口 */
+    .tour-hud-right {
+      position: fixed;
+      right: 34px;
+      bottom: 40px;
+      z-index: 25;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 10px;
+    }
+    .scrub-box {
+      padding: 12px 16px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.52);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      backdrop-filter: blur(16px);
+      width: 260px;
+    }
+    .drop-mp4-btn {
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px dashed rgba(255, 255, 255, 0.45);
+      background: rgba(15, 23, 42, 0.5);
+      backdrop-filter: blur(12px);
+      color: rgba(255, 255, 255, 0.9);
+      font-size: 11px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .drop-mp4-btn:hover { background: rgba(255, 255, 255, 0.2); border-style: solid; }
+
+    /* =====================================================================
+       数据图谱磨砂抽屉（点击领地或 OPEN CHARTS 丝滑滑出真实交互图表）
+    ===================================================================== */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      background: rgba(5, 10, 20, 0.62);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+    }
+    .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+    .drawer-card {
+      width: 100%;
+      max-width: 1040px;
+      max-height: 86vh;
+      overflow-y: auto;
+      border-radius: 20px;
+      padding: 24px 28px;
+      background: linear-gradient(155deg, rgba(16, 26, 44, 0.94), rgba(8, 13, 24, 0.96));
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      box-shadow: 0 32px 90px rgba(0, 0, 0, 0.72);
+      transform: translateY(18px) scale(0.97);
+      transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .drawer-backdrop.open .drawer-card { transform: translateY(0) scale(1); }
+    .d-tabs {
+      display: inline-flex;
+      gap: 4px;
+      padding: 3px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .d-tab {
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.7);
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .d-tab.active { background: #ffffff; color: #0f172a; font-weight: 600; }
+    .d-close {
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffffff;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .d-close:hover { background: #ffffff; color: #0f172a; }
+    .drawer-grid { display: grid; grid-template-columns: 1fr 1.1fr; gap: 18px; margin-top: 16px; }
+    .sub-box {
+      padding: 16px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    @media (max-width: 860px) {
+      .villa-glass-card { width: 270px; right: 16px; bottom: 16px; padding: 16px; }
+      .villa-hero-copy { left: 16px; bottom: 16px; }
+      .drawer-grid { grid-template-columns: 1fr; }
+      .brand-center { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <!-- 顶部极简导航（复刻 Deepfrost / Cabin Tour） -->
+  <header class="top-bar">
+    <div class="nav-left">
+      <button class="pill-nav active" data-mode="villa">VILLA MAP</button>
+      <button class="pill-nav" data-mode="tour">AERIAL TOUR</button>
+    </div>
+    <div class="brand-center">
+      <div class="b-main">▲ SOUNDLAND</div>
+      <div class="b-sub">China Music Market · 2026</div>
+    </div>
+    <div class="nav-right">
+      <button class="link-plain" id="btn-open-iso">ISO 声波</button>
+      <button class="pill-nav" id="btn-open-charts">DATA CHARTS →</button>
+    </div>
+  </header>
+
+  <!-- ===== 模式 1：VILLA TOUR（真实罗弗敦峡湾群岛 + 5 处建筑暖橙热区 + 磨砂玻璃数据卡） ===== -->
+  <section id="view-villa" class="mode-view active">
+    <div class="villa-stage" id="villa-stage">
+      <div class="villa-camera" id="villa-camera">
+        <img id="villa-img" class="villa-photo" src="./assets/fjord_peaks.jpg" alt="Norway Fjord Soundland" />
+        <div class="villa-vignette"></div>
+
+        <!-- 精准对准真实照片 5 处建筑群落的 SVG 热区层（viewBox 1920x1080 对应原图比例） -->
+        <svg id="hotspot-svg" class="hotspot-svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice"></svg>
+      </div>
+
+      <!-- 左下角 Drop your pin 同款电影主标题 -->
+      <div class="villa-hero-copy">
+        <div class="villa-hero-kicker">SOUNDLAND · 6.32 亿大盘地形图</div>
+        <h1 class="villa-hero-title">Drop your pin</h1>
+        <div class="villa-hero-sub">移动鼠标悬停岛上 5 处建筑群落 · 查看四强地盘、重合关系与 AI 真空岛</div>
+      </div>
+
+      <!-- 右下角 1:1 复刻原图磨砂玻璃动态信息卡 -->
+      <aside class="villa-glass-card" id="villa-card">
+        <div class="vc-top">
+          <span id="vc-group">TME · 旗舰领地</span>
+          <span id="vc-tag">HIGH ARPU</span>
+        </div>
+        <div class="vc-prompt">Choose your territory</div>
+        <div class="vc-big-num" id="vc-num">01</div>
+        <div class="vc-role" id="vc-role">核心版权城邦 · 2000万 SVIP 利润引擎</div>
+
+        <div class="vc-name-row">
+          <div class="vc-name" id="vc-name">QQ 音乐</div>
+          <div class="vc-dots" id="vc-dots"></div>
+        </div>
+
+        <div class="vc-metrics">
+          <div><div class="vc-m-k">MAU 规模</div><div class="vc-m-v" id="vc-m1">2.01 亿</div></div>
+          <div><div class="vc-m-k">大盘渗透</div><div class="vc-m-v" id="vc-m2">31.8%</div></div>
+          <div><div class="vc-m-k">用户重合</div><div class="vc-m-v" id="vc-m3">网易双持</div></div>
+        </div>
+
+        <button class="vc-btn" id="vc-inspect-btn">点击查看连续季度数据与战略图谱 →</button>
+
+        <div class="vc-switcher" id="vc-switcher"></div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ===== 模式 2：AERIAL / CABIN TOUR（滚轮驱动电影推镜 + 支持拖入 MP4 60fps 真视频搓帧） ===== -->
+  <section id="view-tour" class="mode-view">
+    <div class="tour-stage" id="tour-stage">
+      <!-- 默认双高清实景图层（高空云雾群岛 -> 峡湾主岛无缝电影推镜） -->
+      <img id="tour-img-1" class="tour-layer" src="./assets/villa_island.jpg" alt="Aerial Clouds" style="z-index:2;" />
+      <img id="tour-img-2" class="tour-layer" src="./assets/fjord_peaks.jpg" alt="Fjord Close" style="z-index:3; opacity:0;" />
+      <!-- 若用户拖入本地 MP4，自动激活此 60fps 序列帧 Canvas -->
+      <canvas id="tour-video-canvas"></canvas>
+      <!-- 电影级流动云雾与暗角叠加 -->
+      <canvas id="tour-atmosphere"></canvas>
+      <div class="villa-vignette" style="z-index:9;"></div>
+
+      <!-- 左下角随滚轮切换的 4 幕电影解说 -->
+      <div class="tour-caption-wrap">
+        <div class="tour-step-tag" id="tour-tag">SCENE 01 / 04 · 高空鸟瞰</div>
+        <h2 class="tour-h2" id="tour-h2">6.32 亿存量见顶，<br/>发现权已被短视频夺走</h2>
+        <p class="tour-p" id="tour-p">94% 全球热歌先在短视频爆火，移动视频占全网时长近 40%；向下滑动鼠标，一镜俯冲进入四强撕裂的真实战场。</p>
+      </div>
+
+      <!-- 右下角滚轮进度条 + 一键拖入 MP4 变真视频逐帧 -->
+      <div class="tour-hud-right">
+        <div class="scrub-box">
+          <div style="display:flex; justify-content:space-between; font-size:11px; margin-bottom:6px; color:rgba(255,255,255,0.82);">
+            <span>SCROLL TO FLY THROUGH</span>
+            <span id="tour-pct" style="font-family:monospace; font-weight:700;">00%</span>
+          </div>
+          <input id="tour-slider" type="range" min="0" max="100" value="0" step="0.2" style="width:100%; accent-color:#ffffff; cursor:pointer;" />
+          <div style="display:flex; justify-content:space-between; font-size:10px; opacity:0.65; margin-top:4px;">
+            <span>01 跨界</span><span>02 四强</span><span>03 科学</span><span>04 破局</span>
+          </div>
+        </div>
+        <label class="drop-mp4-btn" title="可拖入任意 5 秒本地 MP4 视频，浏览器自动转为 60fps 滚轮搓帧">
+          <input id="mp4-input" type="file" accept="video/mp4,video/webm" style="display:none;" />
+          <span id="mp4-label">+ 选/拖入本地 MP4 升级真视频搓帧</span>
+        </label>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 沉浸式调研数据抽屉（完整内置：7 季度流量利润图 + 派图×四象限 + ISO 声波） ===== -->
+  <div class="drawer-backdrop" id="data-drawer">
+    <div class="drawer-card">
+      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding-bottom:14px; border-bottom:1px solid rgba(255,255,255,0.12);">
+        <div>
+          <div style="font-size:11px; letter-spacing:0.18em; color:#fb923c; font-weight:700;">SOUNDLAND DATA LAB · 2025—2026</div>
+          <div id="drawer-title" style="font-size:20px; font-weight:700; margin-top:2px;">中国在线音乐四强核心数据与破局图谱</div>
+        </div>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <div class="d-tabs" id="drawer-tabs">
+            <button class="d-tab active" data-dtab="trend">流量与利润演变</button>
+            <button class="d-tab" data-dtab="quad">派图 × 四象限</button>
+            <button class="d-tab" data-dtab="iso">ISO 声波实验台</button>
+            <button class="d-tab" data-dtab="cost">端云算力账</button>
+          </div>
+          <button class="d-close" id="btn-close-drawer">✕ 返回实景</button>
+        </div>
+      </div>
+      <div id="drawer-body" style="margin-top:16px;"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      /* =====================================================================
+         1. 五大领地数据（精准绑定在 fjord_peaks.jpg 肉眼可见的 5 处真实建筑群落！）
+      ===================================================================== */
+      const ZONES = [
+        {
+          id: 'qq', num: '01', name: 'QQ 音乐', short: 'QQ',
+          group: 'TME · 高净值利润旗舰', tag: 'COPYRIGHT FORTRESS',
+          role: '占据主岛最核心建筑群 · 2000万 SVIP + 线下演出周边闭环',
+          stars: 5, m1: '2.01 亿', m2: '31.8%', m3: '与网易高重合',
+          // 主岛中央白屋群（精准像素坐标 1920x1080）
+          pin: [980, 770],
+          poly: '815,720 1125,700 1165,795 1020,835 820,805',
+          linkTo: 'netease', linkLabel: '版权/社区高重合双持'
+        },
+        {
+          id: 'kugou', num: '02', name: '酷狗音乐', short: '酷狗',
+          group: 'TME · 下沉与车载防线', tag: 'PATH DEPENDENCE',
+          role: '主岛左侧港口群落 · 单体渗透第一，正受免费模式分流（-6.3%）',
+          stars: 4, m1: '2.05 亿', m2: '32.4%', m3: 'TME 内部交叉',
+          // 主岛左侧港口聚落
+          pin: [635, 765],
+          poly: '425,715 795,705 790,825 510,835 410,770',
+          linkTo: 'qq', linkLabel: 'TME 内部存量流动'
+        },
+        {
+          id: 'netease', num: '03', name: '网易云音乐', short: '网易',
+          group: '网易 · 情绪社区阵地', tag: 'EMOTIONAL COMMUNITY',
+          role: '天然红屋顶独立半岛 · DAU/MAU>30%，毛利率高达 37.2%',
+          stars: 4, m1: '1.47 亿', m2: '23.2%', m3: '与QQ高重合',
+          // 画面正下方红色木屋小岛！
+          pin: [905, 985],
+          poly: '675,935 1110,925 1140,1060 635,1060',
+          linkTo: 'qq', linkLabel: '版权互补双持'
+        },
+        {
+          id: 'qishui', num: '04', name: '汽水音乐', short: '汽水',
+          group: '字节跳动 · 跨海引流黑马', tag: 'DOUYIN BRIDGE +78%',
+          role: '右侧跨海大桥桥头聚落 · 80%+ 抖音导流，26.06 狂飙至 1.67 亿',
+          stars: 4, m1: '1.67 亿', m2: '26.4%', m3: '重合仅 2–3%',
+          // 主岛右侧紧邻跨海大桥的聚落！
+          pin: [1375, 655],
+          poly: '1215,610 1580,618 1625,705 1290,715 1195,670',
+          linkTo: 'kugou', linkLabel: '免费广告分流下沉盘'
+        },
+        {
+          id: 'ai', num: '05', name: 'AI 状态音频新岛', short: 'AI蓝海',
+          group: '反定位蓝海 · 左上真空象限', tag: '75%+ HIGH MARGIN',
+          role: '最左端隔海静谧独立岛 · 零歌词心流 × ISO 情绪急救，无唱片抽成',
+          stars: 5, m1: '¥198/年', m2: '75%毛利', m3: '零正面撞车',
+          isAI: true,
+          // 最左侧隔桥独立的宁静建筑小岛！
+          pin: [170, 775],
+          poly: '12,705 288,712 295,820 12,845',
+          linkTo: null, linkLabel: ''
+        }
+      ];
+
+      let activeZoneId = 'qq';
+      const hsSvg = document.getElementById('hotspot-svg');
+      const switcherEl = document.getElementById('vc-switcher');
+
+      function svgEl(tag, attrs = {}, text = null) {
+        const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+        Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, String(v)));
+        if (text !== null) el.textContent = text;
+        return el;
+      }
+
+      function selectZone(id) {
+        activeZoneId = id;
+        const z = ZONES.find(x => x.id === id) || ZONES[0];
+        document.getElementById('vc-group').textContent = z.group;
+        document.getElementById('vc-tag').textContent = z.tag;
+        document.getElementById('vc-num').textContent = z.num;
+        document.getElementById('vc-role').textContent = z.role;
+        document.getElementById('vc-name').textContent = z.name;
+        document.getElementById('vc-m1').textContent = z.m1;
+        document.getElementById('vc-m2').textContent = z.m2;
+        document.getElementById('vc-m3').textContent = z.m3;
+        document.getElementById('vc-dots').innerHTML = Array.from({ length: 5 }, (_, i) => `<span class="${i < z.stars ? 'on' : ''}"></span>`).join('');
+        renderHotspots();
+        renderSwitcher();
+      }
+
+      function renderSwitcher() {
+        switcherEl.innerHTML = ZONES.map(z => `
+          <button class="vc-mini ${z.isAI ? 'ai-mini' : ''} ${z.id === activeZoneId ? 'active' : ''}" data-z="${z.id}">${z.short}</button>
+        `).join('');
+        switcherEl.querySelectorAll('.vc-mini').forEach(b => {
+          b.addEventListener('click', () => selectZone(b.dataset.z));
+          b.addEventListener('mouseenter', () => selectZone(b.dataset.z));
+        });
+      }
+
+      function renderHotspots() {
+        hsSvg.innerHTML = '';
+        const zMap = Object.fromEntries(ZONES.map(z => [z.id, z]));
+        const curr = zMap[activeZoneId];
+
+        // 绘制当前选中平台的关系弧线（直观体现重合/分流！）
+        if (curr && curr.linkTo && zMap[curr.linkTo]) {
+          const t = zMap[curr.linkTo];
+          const mx = (curr.pin[0] + t.pin[0]) / 2;
+          const my = Math.min(curr.pin[1], t.pin[1]) - 95;
+          hsSvg.appendChild(svgEl('path', {
+            d: `M ${curr.pin[0]} ${curr.pin[1]} Q ${mx} ${my} ${t.pin[0]} ${t.pin[1]}`,
+            fill: 'none', stroke: '#fbbf24', 'stroke-width': 2.5, 'stroke-dasharray': '8 6', opacity: 0.9
+          }));
+          hsSvg.appendChild(svgEl('rect', {
+            x: mx - 90, y: my + 12, width: 180, height: 28, rx: 14,
+            fill: 'rgba(15,23,42,0.78)', stroke: 'rgba(251,191,36,0.65)', 'stroke-width': 1.2
+          }));
+          hsSvg.appendChild(svgEl('text', {
+            x: mx, y: my + 31, 'text-anchor': 'middle', fill: '#fde68a', 'font-size': 15, 'font-weight': 600
+          }, curr.linkLabel));
+        }
+
+        // 绘制 5 处建筑暖橙/冰蓝高光遮罩 + 悬浮地标圆点
+        ZONES.forEach(z => {
+          const isAct = z.id === activeZoneId;
+          const poly = svgEl('polygon', {
+            points: z.poly,
+            class: `zone-poly ${z.isAI ? 'ai-zone' : ''} ${isAct ? 'active' : ''}`
+          });
+          poly.addEventListener('mouseenter', () => selectZone(z.id));
+          poly.addEventListener('click', () => openDrawer(z.isAI ? 'quad' : 'trend'));
+          hsSvg.appendChild(poly);
+
+          const g = svgEl('g', { class: 'pin-dot' });
+          const accent = z.isAI ? '#38bdf8' : '#f97316';
+          if (isAct) {
+            g.appendChild(svgEl('circle', {
+              cx: z.pin[0], cy: z.pin[1], r: 18, fill: 'none', stroke: accent, 'stroke-width': 3, class: 'pin-ring'
+            }));
+          }
+          g.appendChild(svgEl('circle', {
+            cx: z.pin[0], cy: z.pin[1], r: isAct ? 14 : 10,
+            fill: isAct ? accent : 'rgba(15,23,42,0.82)',
+            stroke: '#ffffff', 'stroke-width': 2.5
+          }));
+          g.appendChild(svgEl('text', {
+            x: z.pin[0], y: z.pin[1] + 5, 'text-anchor': 'middle', fill: '#ffffff', 'font-size': 13, 'font-weight': 700
+          }, z.num));
+
+          // 清晰悬浮岛名标签
+          const tagY = z.pin[1] - 28;
+          const bw = z.name.length * 16 + 24;
+          g.appendChild(svgEl('rect', {
+            x: z.pin[0] - bw / 2, y: tagY - 19, width: bw, height: 28, rx: 14,
+            fill: isAct ? 'rgba(15,23,42,0.88)' : 'rgba(15,23,42,0.58)',
+            stroke: isAct ? accent : 'rgba(255,255,255,0.35)', 'stroke-width': 1.4
+          }));
+          g.appendChild(svgEl('text', {
+            x: z.pin[0], y: tagY, 'text-anchor': 'middle', fill: '#ffffff', 'font-size': 15, 'font-weight': 600
+          }, z.name));
+
+          g.addEventListener('mouseenter', () => selectZone(z.id));
+          g.addEventListener('click', () => openDrawer(z.isAI ? 'quad' : 'trend'));
+          hsSvg.appendChild(g);
+        });
+      }
+
+      // Villa 模式丝滑鼠标高空悬停视差
+      const villaCam = document.getElementById('villa-camera');
+      let vtx = 0, vty = 0, vcx = 0, vcy = 0;
+      document.getElementById('villa-stage').addEventListener('mousemove', e => {
+        vtx = ((e.clientX / window.innerWidth) - 0.5) * -22;
+        vty = ((e.clientY / window.innerHeight) - 0.5) * -14;
+      });
+      function villaLoop() {
+        vcx += (vtx - vcx) * 0.06;
+        vcy += (vty - vcy) * 0.06;
+        villaCam.style.transform = `translate3d(${vcx.toFixed(1)}px, ${vcy.toFixed(1)}px, 0)`;
+        requestAnimationFrame(villaLoop);
+      }
+
+      /* =====================================================================
+         2. 模式 2：AERIAL / CABIN TOUR（滚轮丝滑推镜 + 任意本地 MP4 自动抽帧搓帧）
+      ===================================================================== */
+      const TOUR_BEATS = [
+        { tag: 'SCENE 01 / 04 · 外部大势', h2: '6.32 亿存量见顶，<br/>发现权已被短视频夺走', p: '94% 全球热歌先在短视频爆火，移动视频占全网时长近 40%；向下滚动，一镜俯冲进入国内四强战局。' },
+        { tag: 'SCENE 02 / 04 · 四强撕裂', h2: 'TME 净利增速骤降至 +2.1%，<br/>汽水重合仅 2%–3%', p: '传统巨头靠 SVIP 锁死 73% 订阅利润池，却把价格敏感轻度人群推向抖音汽水（1.67 亿黑马）。' },
+        { tag: 'SCENE 03 / 04 · 认知科学', h2: '流行歌词干扰大脑，<br/>30 秒白噪音快速厌倦', p: 'Baddeley 无关言语效应 + Altshuler ISO 同质原理证明：用户要的不是歌单，是动态状态调节。' },
+        { tag: 'SCENE 04 / 04 · 左上真空蓝海', h2: '驶向独立静谧岛：<br/>AI 状态音频 · 75%+ 毛利', p: '零 Prompt 秒启 × ISO 情绪急救 × 端侧多轨混音（云端 GPU ¥0），单客月成本压至 ¥1.5 以内。' }
+      ];
+
+      let targetP = 0, currP = 0;
+      const tourSlider = document.getElementById('tour-slider');
+      const tourPct = document.getElementById('tour-pct');
+      const tImg1 = document.getElementById('tour-img-1');
+      const tImg2 = document.getElementById('tour-img-2');
+      const vidCvs = document.getElementById('tour-video-canvas');
+      const vidCtx = vidCvs.getContext('2d');
+      let customFrames = []; // 若用户拖入本地 MP4，自动缓存 80–100 帧内存图，60fps 丝滑正放倒放！
+
+      // 电影级微云雾粒子 Canvas
+      const atmCvs = document.getElementById('tour-atmosphere');
+      const atmCtx = atmCvs.getContext('2d');
+      let AW = window.innerWidth, AH = window.innerHeight;
+      const clouds = Array.from({ length: 28 }, () => ({
+        x: Math.random(), y: Math.random(), r: 90 + Math.random() * 140,
+        a: 0.03 + Math.random() * 0.05, sp: 0.0002 + Math.random() * 0.0004
+      }));
+      function resizeTour() {
+        AW = window.innerWidth; AH = window.innerHeight;
+        atmCvs.width = AW; atmCvs.height = AH;
+        vidCvs.width = AW; vidCvs.height = AH;
+      }
+
+      document.getElementById('view-tour').addEventListener('wheel', e => {
+        if (!document.getElementById('view-tour').classList.contains('active')) return;
+        e.preventDefault();
+        targetP = Math.max(0, Math.min(100, targetP + e.deltaY * 0.045));
+        tourSlider.value = targetP.toFixed(1);
+      }, { passive: false });
+      tourSlider.addEventListener('input', () => { targetP = Number(tourSlider.value); });
+
+      // 支持用户拖入/选择任意本地 MP4 自动抽帧变 60fps 真视频 Cabin Tour！
+      async function loadCustomMp4(file) {
+        const lbl = document.getElementById('mp4-label');
+        lbl.textContent = '正在解码视频为 60fps 帧序列...';
+        const url = URL.createObjectURL(file);
+        const video = document.createElement('video');
+        video.src = url;
+        video.muted = true;
+        video.playsInline = true;
+        await new Promise(res => { video.onloadedmetadata = res; });
+        const dur = Math.min(video.duration || 5, 12);
+        const total = 72;
+        const off = document.createElement('canvas');
+        off.width = Math.min(1280, video.videoWidth || 1280);
+        off.height = Math.round(off.width * ((video.videoHeight || 720) / (video.videoWidth || 1280)));
+        const octx = off.getContext('2d');
+        const frames = [];
+        for (let i = 0; i < total; i++) {
+          video.currentTime = (i / (total - 1)) * Math.max(0.1, dur - 0.05);
+          await new Promise(res => { video.onseeked = res; });
+          octx.drawImage(video, 0, 0, off.width, off.height);
+          const bmp = await createImageBitmap(off);
+          frames.push(bmp);
+          lbl.textContent = `抽帧缓存中 ${Math.round(((i + 1) / total) * 100)}%`;
+        }
+        customFrames = frames;
+        vidCvs.style.display = 'block';
+        tImg1.style.display = 'none';
+        tImg2.style.display = 'none';
+        lbl.textContent = `✓ 已加载真视频搓帧 (${total} 帧 · 滚轮体验)`;
+      }
+      document.getElementById('mp4-input').addEventListener('change', e => {
+        if (e.target.files && e.target.files[0]) loadCustomMp4(e.target.files[0]);
+      });
+
+      function tourLoop() {
+        currP += (targetP - currP) * 0.085;
+        tourPct.textContent = `${String(Math.round(currP)).padStart(2, '0')}%`;
+
+        // 更新电影旁白
+        const bi = currP < 25 ? 0 : currP < 54 ? 1 : currP < 80 ? 2 : 3;
+        document.getElementById('tour-tag').textContent = TOUR_BEATS[bi].tag;
+        document.getElementById('tour-h2').innerHTML = TOUR_BEATS[bi].h2;
+        document.getElementById('tour-p').textContent = TOUR_BEATS[bi].p;
+
+        if (customFrames.length > 0) {
+          const fi = Math.min(customFrames.length - 1, Math.floor((currP / 100) * (customFrames.length - 1)));
+          const bmp = customFrames[fi];
+          const scale = Math.max(AW / bmp.width, AH / bmp.height);
+          const dw = bmp.width * scale, dh = bmp.height * scale;
+          vidCtx.drawImage(bmp, (AW - dw) / 2, (AH - dh) / 2, dw, dh);
+        } else {
+          // 默认高空双实景电影一镜到底俯冲推镜
+          const r = currP / 100;
+          const sc1 = 1 + r * 0.65;
+          const tx1 = -r * 6;
+          const ty1 = -r * 8;
+          tImg1.style.transform = `scale(${sc1.toFixed(3)}) translate(${tx1.toFixed(1)}%, ${ty1.toFixed(1)}%)`;
+
+          const blend = Math.max(0, Math.min(1, (r - 0.28) / 0.28));
+          const r2 = Math.max(0, (r - 0.35) / 0.65);
+          const sc2 = 1.0 + r2 * 0.58;
+          // 镜头最后丝滑推向左端独立静谧 AI 小岛！
+          const tx2 = r2 * 22;
+          const ty2 = -r2 * 10;
+          tImg2.style.opacity = blend.toFixed(3);
+          tImg2.style.transform = `scale(${sc2.toFixed(3)}) translate(${tx2.toFixed(1)}%, ${ty2.toFixed(1)}%)`;
+        }
+
+        // 流动轻雾增强空间速度感
+        atmCtx.clearRect(0, 0, AW, AH);
+        clouds.forEach(c => {
+          c.x += c.sp + (targetP - currP) * 0.0005;
+          if (c.x > 1.2) c.x = -0.2;
+          if (c.x < -0.2) c.x = 1.2;
+          const g = atmCtx.createRadialGradient(c.x * AW, c.y * AH, 5, c.x * AW, c.y * AH, c.r);
+          g.addColorStop(0, `rgba(215, 232, 248, ${c.a})`);
+          g.addColorStop(1, 'rgba(215, 232, 248, 0)');
+          atmCtx.fillStyle = g;
+          atmCtx.beginPath(); atmCtx.arc(c.x * AW, c.y * AH, c.r, 0, Math.PI * 2); atmCtx.fill();
+        });
+        requestAnimationFrame(tourLoop);
+      }
+
+      /* =====================================================================
+         3. 顶部模式切换 & 数据图谱磨砂抽屉（内置真实 7 季数据 + 派图×四象限 + ISO声波）
+      ===================================================================== */
+      function setMode(mode) {
+        document.querySelectorAll('.nav-left .pill-nav').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+        document.getElementById('view-villa').classList.toggle('active', mode === 'villa');
+        document.getElementById('view-tour').classList.toggle('active', mode === 'tour');
+      }
+      document.querySelectorAll('.nav-left .pill-nav').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+
+      const drawer = document.getElementById('data-drawer');
+      const drawerBody = document.getElementById('drawer-body');
+      let drawerTab = 'trend';
+      let isoAnimId = null;
+
+      function openDrawer(tab = 'trend') {
+        drawerTab = tab;
+        drawer.classList.add('open');
+        document.querySelectorAll('#drawer-tabs .d-tab').forEach(b => b.classList.toggle('active', b.dataset.dtab === tab));
+        renderDrawer();
+      }
+      function closeDrawer() {
+        drawer.classList.remove('open');
+        if (isoAnimId) { cancelAnimationFrame(isoAnimId); isoAnimId = null; }
+      }
+      document.getElementById('vc-inspect-btn').addEventListener('click', () => openDrawer(activeZoneId === 'ai' ? 'quad' : 'trend'));
+      document.getElementById('btn-open-charts').addEventListener('click', () => openDrawer('trend'));
+      document.getElementById('btn-open-iso').addEventListener('click', () => openDrawer('iso'));
+      document.getElementById('btn-close-drawer').addEventListener('click', closeDrawer);
+      drawer.addEventListener('click', e => { if (e.target === drawer) closeDrawer(); });
+      document.querySelectorAll('#drawer-tabs .d-tab').forEach(b => b.addEventListener('click', () => openDrawer(b.dataset.dtab)));
+
+      function renderDrawer() {
+        if (isoAnimId) { cancelAnimationFrame(isoAnimId); isoAnimId = null; }
+
+        if (drawerTab === 'trend') {
+          drawerBody.innerHTML = `
+            <div class="drawer-grid">
+              <div class="sub-box">
+                <div style="font-size:12px; color:#94a3b8; margin-bottom:8px;">MAU 流量演变（2025.09 → 2026.06 · 亿）</div>
+                <svg viewBox="0 0 440 215" style="width:100%; height:210px;">
+                  <line x1="40" y1="26" x2="415" y2="26" stroke="rgba(255,255,255,0.08)" stroke-dasharray="3,3"/>
+                  <line x1="40" y1="100" x2="415" y2="100" stroke="rgba(255,255,255,0.08)" stroke-dasharray="3,3"/>
+                  <line x1="40" y1="174" x2="415" y2="174" stroke="rgba(255,255,255,0.08)"/>
+                  <line x1="290" y1="18" x2="290" y2="174" stroke="#fb923c" stroke-dasharray="4,3" opacity="0.7"/>
+                  <text x="290" y="13" text-anchor="middle" fill="#fb923c" font-size="11" font-weight="700">26.03 汽水首超网易云</text>
+                  <polyline points="55,34 172,37 290,41 405,56" fill="none" stroke="#60a5fa" stroke-width="2.2"/>
+                  <polyline points="55,61 172,54 290,46 405,48" fill="none" stroke="#34d399" stroke-width="2.2"/>
+                  <polyline points="55,156 172,129 290,107 405,92" fill="none" stroke="#fb923c" stroke-width="3"/>
+                  <polyline points="55,120 172,120 290,120 405,123" fill="none" stroke="#f87171" stroke-width="2.2"/>
+                  <text x="405" y="42" text-anchor="end" fill="#34d399" font-size="11">QQ 2.00亿</text>
+                  <text x="405" y="69" text-anchor="end" fill="#60a5fa" font-size="11">酷狗 1.94亿</text>
+                  <text x="405" y="86" text-anchor="end" fill="#fb923c" font-size="11" font-weight="700">汽水 1.67亿</text>
+                  <text x="405" y="138" text-anchor="end" fill="#f87171" font-size="11">网易 1.45亿</text>
+                  <text x="55" y="196" text-anchor="middle" fill="#94a3b8" font-size="11">25.09</text>
+                  <text x="172" y="196" text-anchor="middle" fill="#94a3b8" font-size="11">25.12</text>
+                  <text x="290" y="196" text-anchor="middle" fill="#fb923c" font-size="11">26.03</text>
+                  <text x="405" y="196" text-anchor="middle" fill="#94a3b8" font-size="11">26.06</text>
+                </svg>
+              </div>
+              <div class="sub-box">
+                <div style="font-size:12px; color:#94a3b8; margin-bottom:8px;">TME 连续 7 季 Non-IFRS 净利（亿）与同比增速骤降</div>
+                <svg viewBox="0 0 460 215" style="width:100%; height:210px;">
+                  <line x1="36" y1="174" x2="430" y2="174" stroke="rgba(255,255,255,0.12)"/>
+                  <rect x="46" y="76" width="28" height="98" rx="3" fill="#34d399" opacity="0.8"/>
+                  <rect x="102" y="55" width="28" height="119" rx="3" fill="#34d399" opacity="0.8"/>
+                  <rect x="158" y="63" width="28" height="111" rx="3" fill="#34d399" opacity="0.8"/>
+                  <rect x="214" y="59" width="28" height="115" rx="3" fill="#34d399" opacity="0.8"/>
+                  <rect x="270" y="69" width="28" height="105" rx="3" fill="#34d399" opacity="0.8"/>
+                  <rect x="326" y="45" width="28" height="129" rx="3" fill="#34d399" opacity="0.8"/>
+                  <rect x="382" y="57" width="28" height="117" rx="3" fill="#34d399" opacity="0.8"/>
+                  <polyline points="60,82 116,32 172,50 284,146 340,153 396,165" fill="none" stroke="#fbbf24" stroke-width="2.6"/>
+                  <circle cx="116" cy="32" r="4.5" fill="#fbbf24"/><text x="116" y="22" text-anchor="middle" fill="#fbbf24" font-size="11" font-weight="700">+37.4%</text>
+                  <circle cx="396" cy="165" r="4.5" fill="#fbbf24"/><text x="396" y="154" text-anchor="middle" fill="#fbbf24" font-size="11" font-weight="700">+2.1%</text>
+                  <text x="60" y="194" text-anchor="middle" fill="#94a3b8" font-size="11">25Q1</text>
+                  <text x="116" y="194" text-anchor="middle" fill="#94a3b8" font-size="11">25Q2</text>
+                  <text x="172" y="194" text-anchor="middle" fill="#94a3b8" font-size="11">25Q3</text>
+                  <text x="228" y="194" text-anchor="middle" fill="#94a3b8" font-size="11">25Q4</text>
+                  <text x="284" y="194" text-anchor="middle" fill="#94a3b8" font-size="11">26Q1</text>
+                  <text x="340" y="194" text-anchor="middle" fill="#94a3b8" font-size="11">26Q2</text>
+                  <text x="396" y="194" text-anchor="middle" fill="#94a3b8" font-size="11">26Q3</text>
+                </svg>
+              </div>
+            </div>
+            <div style="margin-top:12px; font-size:12px; color:#cbd5e1;">
+              <strong>核心判断：</strong>TME 拿走国内约 73% 订阅营收池，但净利增速一年内从 +37.4% 骤降至 +2.1%；汽水音乐 9 个月猛涨 4700 万但与核心盘重合仅 2%–3%。
+            </div>
+          `;
+        } else if (drawerTab === 'quad') {
+          drawerBody.innerHTML = `
+            <div class="drawer-grid">
+              <div class="sub-box">
+                <div style="font-size:12px; color:#94a3b8; margin-bottom:8px;">流量人次份额（归一化 100%）vs 订阅营收反差</div>
+                <svg viewBox="0 0 380 215" style="width:100%; height:210px;">
+                  <circle cx="130" cy="108" r="68" fill="none" stroke="#60a5fa" stroke-width="26" stroke-dasharray="108 427" stroke-dashoffset="0"/>
+                  <circle cx="130" cy="108" r="68" fill="none" stroke="#34d399" stroke-width="26" stroke-dasharray="105 427" stroke-dashoffset="-108"/>
+                  <circle cx="130" cy="108" r="68" fill="none" stroke="#fb923c" stroke-width="26" stroke-dasharray="88 427" stroke-dashoffset="-213"/>
+                  <circle cx="130" cy="108" r="68" fill="none" stroke="#f87171" stroke-width="26" stroke-dasharray="77 427" stroke-dashoffset="-301"/>
+                  <circle cx="130" cy="108" r="68" fill="none" stroke="#475569" stroke-width="26" stroke-dasharray="49 427" stroke-dashoffset="-378"/>
+                  <text x="130" y="104" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700">6.32亿</text>
+                  <text x="130" y="121" text-anchor="middle" fill="#94a3b8" font-size="11">去重大盘</text>
+                  <text x="235" y="54" fill="#60a5fa" font-size="12" font-weight="600">● 酷狗 25.2%（32.4%渗透）</text>
+                  <text x="235" y="82" fill="#34d399" font-size="12" font-weight="600">● QQ 24.7%（TME占73%利）</text>
+                  <text x="235" y="110" fill="#fb923c" font-size="12" font-weight="600">● 汽水 20.5%（重合仅2-3%）</text>
+                  <text x="235" y="138" fill="#f87171" font-size="12" font-weight="600">● 网易 18.0%（毛利37.2%）</text>
+                  <text x="235" y="166" fill="#94a3b8" font-size="12">● 其他 11.6%（酷我跌破1亿）</text>
+                </svg>
+              </div>
+              <div class="sub-box">
+                <div style="font-size:12px; color:#94a3b8; margin-bottom:8px;">四象限战略坐标系（唯独左上角真空！）</div>
+                <svg viewBox="0 0 420 215" style="width:100%; height:210px;">
+                  <rect x="26" y="14" width="184" height="86" fill="rgba(56,189,248,0.14)" rx="4"/>
+                  <rect x="26" y="14" width="368" height="172" fill="none" stroke="rgba(255,255,255,0.16)" rx="6"/>
+                  <line x1="210" y1="14" x2="210" y2="186" stroke="rgba(255,255,255,0.16)" stroke-dasharray="4,4"/>
+                  <line x1="26" y1="100" x2="394" y2="100" stroke="rgba(255,255,255,0.16)" stroke-dasharray="4,4"/>
+                  <circle cx="115" cy="56" r="24" fill="rgba(56,189,248,0.28)" stroke="#7dd3fc" stroke-width="2" stroke-dasharray="4,3"/>
+                  <text x="115" y="54" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="700">AI 蓝海</text>
+                  <text x="115" y="68" text-anchor="middle" fill="#7dd3fc" font-size="10">75%毛利</text>
+                  <circle cx="328" cy="46" r="21" fill="rgba(52,211,153,0.3)" stroke="#34d399"/><text x="328" y="50" text-anchor="middle" fill="#fff" font-size="11">QQ</text>
+                  <circle cx="304" cy="96" r="18" fill="rgba(248,113,113,0.3)" stroke="#f87171"/><text x="304" y="100" text-anchor="middle" fill="#fff" font-size="11">网易</text>
+                  <circle cx="256" cy="148" r="22" fill="rgba(96,165,250,0.3)" stroke="#60a5fa"/><text x="256" y="152" text-anchor="middle" fill="#fff" font-size="11">酷狗</text>
+                  <circle cx="88" cy="150" r="20" fill="rgba(251,146,60,0.35)" stroke="#fb923c"/><text x="88" y="154" text-anchor="middle" fill="#fff" font-size="11">汽水</text>
+                  <text x="26" y="204" fill="#94a3b8" font-size="11">← 被动零决策</text>
+                  <text x="394" y="204" text-anchor="end" fill="#94a3b8" font-size="11">主动搜索/社区 →</text>
+                </svg>
+              </div>
+            </div>
+          `;
+        } else if (drawerTab === 'iso') {
+          drawerBody.innerHTML = `
+            <div class="sub-box">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; font-size:12px;">
+                <span style="color:#7dd3fc; font-weight:700;">Altshuler ISO 同质原理实时模拟 · 拖动滑块看高频焦虑如何平滑降频</span>
+                <span id="d-bpm" style="font-family:monospace; color:#fbbf24; font-weight:700;">92 BPM</span>
+              </div>
+              <canvas id="d-iso-cvs" style="width:100%; height:170px; display:block; border-radius:10px; background:#050b16;"></canvas>
+              <div style="display:flex; align-items:center; gap:14px; margin-top:12px; font-size:12px;">
+                <span style="color:#f87171;">加班焦虑 112 BPM</span>
+                <input id="d-iso-range" type="range" min="0" max="100" value="38" style="flex:1; accent-color:#38bdf8; cursor:pointer;" />
+                <span style="color:#34d399;">深度心流/助眠 58 BPM</span>
+              </div>
+            </div>
+          `;
+          const cvs = document.getElementById('d-iso-cvs');
+          const ctx = cvs.getContext('2d');
+          const rng = document.getElementById('d-iso-range');
+          const bpmEl = document.getElementById('d-bpm');
+          cvs.width = cvs.getBoundingClientRect().width || 860;
+          cvs.height = 170;
+          let t = 0;
+          function drawIso() {
+            t += 0.04;
+            const v = Number(rng.value) / 100;
+            bpmEl.textContent = `${Math.round(112 - v * 54)} BPM`;
+            ctx.clearRect(0, 0, cvs.width, cvs.height);
+            const freq = 0.03 - v * 0.018, sp = 2.4 - v * 1.6, amp = 38 - v * 18;
+            ['rgba(56,189,248,0.9)', 'rgba(251,146,60,0.55)'].forEach((col, idx) => {
+              ctx.strokeStyle = col; ctx.lineWidth = idx === 0 ? 2.4 : 1.5; ctx.beginPath();
+              for (let x = 0; x <= cvs.width; x += 5) {
+                const env = Math.sin((x / cvs.width) * Math.PI);
+                const y = 85 + Math.sin(x * freq + t * sp + idx * 1.4) * amp * env;
+                if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+              }
+              ctx.stroke();
+            });
+            isoAnimId = requestAnimationFrame(drawIso);
+          }
+          drawIso();
+        } else {
+          drawerBody.innerHTML = `
+            <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:14px;">
+              <div class="sub-box">
+                <div style="font-size:11px; color:#fb923c; font-weight:700;">LAYER 01 · 离线建库</div>
+                <div style="font-size:16px; font-weight:700; margin:6px 0;">精品多轨 Stem 池</div>
+                <div style="font-size:12px; color:#94a3b8;">离线一次生成并质检，百万用户复用</div>
+                <div style="font-size:22px; font-weight:700; color:#34d399; margin-top:10px;">边际 ≈ ¥0</div>
+              </div>
+              <div class="sub-box">
+                <div style="font-size:11px; color:#fb923c; font-weight:700;">LAYER 02 · 启动瞬间 1 次</div>
+                <div style="font-size:16px; font-weight:700; margin:6px 0;">轻量 LLM 情绪导演</div>
+                <div style="font-size:12px; color:#94a3b8;">输出 ISO 编排 JSON + 10 秒开场语</div>
+                <div style="font-size:22px; font-weight:700; color:#fbbf24; margin-top:10px;">~¥1.0 / 月</div>
+              </div>
+              <div class="sub-box">
+                <div style="font-size:11px; color:#38bdf8; font-weight:700;">LAYER 03 · 手机本地实时</div>
+                <div style="font-size:16px; font-weight:700; margin:6px 0;">端侧自适应混音引擎</div>
+                <div style="font-size:12px; color:#94a3b8;">类游戏 Wwise 垂直分层，0 延迟秒播</div>
+                <div style="font-size:22px; font-weight:700; color:#38bdf8; margin-top:10px;">GPU = ¥0</div>
+              </div>
+            </div>
+            <div style="margin-top:14px; font-size:12px; color:#cbd5e1;">
+              对比云端 DiT 无限流（月算力 ¥135–¥630 必亏），该端云架构单活跃用户月综合成本 &lt; ¥1.5，配合 ¥198/年 订阅与冲刺包稳守 <strong>70%–80% 高毛利</strong>。
+            </div>
+          `;
+        }
+      }
+
+      window.addEventListener('resize', resizeTour);
+      resizeTour();
+      selectZone('qq');
+      villaLoop();
+      tourLoop();
+    })();
+  </script>
+</body>
+</html>
